@@ -20,12 +20,19 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Юнит-тесты
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee gradle-test.log || {
+            status=$?
+            grep -E "^e: |error:|FAILURE:|What went wrong|Execution failed|Could not (resolve|find)|Exception" gradle-test.log | head -10 | sed 's/^/::error::/' || true
+            tail -40 gradle-test.log
+            exit $status
+          }
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
-          name: unit-test-reports
-          path: app/build/reports/tests/testDebugUnitTest
+          name: gradle-test-log
+          path: gradle-test.log
           if-no-files-found: ignore
 
   build-apk:
@@ -39,12 +46,25 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Сборка debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee gradle-build.log || {
+            status=$?
+            grep -E "^e: |error:|FAILURE:|What went wrong|Execution failed|Could not (resolve|find)|Exception" gradle-build.log | head -10 | sed 's/^/::error::/' || true
+            tail -40 gradle-build.log
+            exit $status
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Tschik-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gradle-build-log
+          path: gradle-build.log
+          if-no-files-found: ignore
 
   smoke-api24:
     name: Установка и запуск (Android 7, API 24)
@@ -62,7 +82,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Сборка
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee gradle-smoke24.log || {
+            status=$?
+            grep -E "^e: |error:|FAILURE:|What went wrong|Execution failed|Could not (resolve|find)|Exception" gradle-smoke24.log | head -10 | sed 's/^/::error::/' || true
+            tail -40 gradle-smoke24.log
+            exit $status
+          }
       - name: Установка и запуск на эмуляторе API 24
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -76,6 +103,12 @@ jobs:
         with:
           name: smoke-api24
           path: smoke-output/*
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gradle-smoke24-log
+          path: gradle-smoke24.log
           if-no-files-found: ignore
 
   smoke-api34:
@@ -94,7 +127,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Сборка
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee gradle-smoke34.log || {
+            status=$?
+            grep -E "^e: |error:|FAILURE:|What went wrong|Execution failed|Could not (resolve|find)|Exception" gradle-smoke34.log | head -10 | sed 's/^/::error::/' || true
+            tail -40 gradle-smoke34.log
+            exit $status
+          }
       - name: Установка и запуск на эмуляторе API 34
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -108,4 +148,10 @@ jobs:
         with:
           name: smoke-api34
           path: smoke-output/*
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gradle-smoke34-log
+          path: gradle-smoke34.log
           if-no-files-found: ignore
