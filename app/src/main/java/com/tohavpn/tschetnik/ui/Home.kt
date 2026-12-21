@@ -172,7 +172,8 @@ private fun ServiceCard(
                     Text("от ${fmtDate(latest.date)}", fontSize = 15.sp, color = MutedText)
                     Spacer(Modifier.height(6.dp))
                     val usageText = when {
-                        !usage.valid || usage.d1 == null -> "Расход: —"
+                        usage.d1 == null -> "Расход: после следующей записи"
+                        !usage.valid -> "Расход: —"
                         service.counters > 1 -> "Расход: день ${usage.d1} · ночь ${usage.d2}"
                         else -> "Расход: ${usage.d1}"
                     }

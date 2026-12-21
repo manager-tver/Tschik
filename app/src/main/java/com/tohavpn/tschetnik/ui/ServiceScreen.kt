@@ -381,8 +381,14 @@ fun ServiceScreen(
                     Text("от ${fmtDate(latest.date)}", fontSize = 16.sp, color = MutedText)
                     Spacer(Modifier.height(6.dp))
                     when {
-                        !usage.valid || usage.d1 == null -> Text(
-                            "Расход: — (нужно два показания)",
+                        usage.d1 == null -> Text(
+                            "Расход: появится после следующей записи",
+                            fontSize = 19.sp,
+                            color = MutedText
+                        )
+
+                        !usage.valid -> Text(
+                            "Расход: —",
                             fontSize = 19.sp,
                             color = MutedText
                         )
