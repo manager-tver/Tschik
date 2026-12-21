@@ -40,9 +40,13 @@
 
 ## Как установить APK
 
-1. Скачайте `Tschik-debug-v*-apk` с [Releases](../../releases)
-   (или артефакт `Tschik-debug-apk` из последнего прогона GitHub Actions).
-2. Скопируйте файл на телефон и откройте его.
+Прямая ссылка на свежую сборку:
+
+**https://github.com/manager-tver/Tschik/releases/download/debug-latest/Tschik-debug.apk**
+
+1. Скачайте файл `Tschik-debug.apk` на телефон (ссылка выше или артефакт
+   `Tschik-debug-apk` из последнего прогона GitHub Actions).
+2. Откройте файл.
    Android попросит разрешение «Установка из неизвестных источников» — это нормально
    для debug-сборки.
 3. Откройте **TСчетчик** — сразу появится главный экран.

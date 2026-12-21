@@ -54,6 +54,16 @@ jobs:
             tail -40 gradle-build.log
             exit $status
           }
+      - name: Проверка APK (пакет, метка, запускаемая Activity)
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -1)
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging "$APK" | grep -E "^package:|^launchable-activity:|^application-label" | sed 's/^/::notice::APK /'
+          else
+            echo "::notice::aapt2 не найден, пропускаем badging"
+          fi
+          unzip -l "$APK" | grep -E "classes.dex|resources.arsc|AndroidManifest.xml" | sed 's/^/::notice::внутри APK: /'
       - uses: actions/upload-artifact@v4
         with:
           name: Tschik-debug-apk
@@ -65,6 +75,36 @@ jobs:
           name: gradle-build-log
           path: gradle-build.log
           if-no-files-found: ignore
+
+  publish-apk:
+    name: Публикация APK в Releases
+    needs: [unit-tests, build-apk, smoke-api24, smoke-api34]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tschik-debug-apk
+      - name: Создать/обновить release debug-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          find . -name "*.apk" -exec cp {} Tschik-debug.apk \;
+          test -f Tschik-debug.apk
+          if gh release view debug-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload debug-latest Tschik-debug.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create debug-latest Tschik-debug.apk \
+              --target "$GITHUB_SHA" \
+              --title "TСчетчик — debug APK" \
+              --notes "Свежая debug-сборка с главной ветки. Установка: скачать Tschik-debug.apk на телефон и открыть файл. Юнит-тесты и запуск на эмуляторах Android 7/14 прошли." \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+          echo "APK опубликован: https://github.com/$GITHUB_REPOSITORY/releases/download/debug-latest/Tschik-debug.apk"
 
   smoke-api24:
     name: Установка и запуск (Android 7, API 24)
