@@ -53,9 +53,9 @@ fun BigButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(56.dp)
+        modifier = modifier.fillMaxWidth().height(48.dp)
     ) {
-        Text(text, fontSize = 18.sp)
+        Text(text, fontSize = 17.sp)
     }
 }
 
@@ -70,9 +70,9 @@ fun BigOutlinedButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(56.dp)
+        modifier = modifier.fillMaxWidth().height(48.dp)
     ) {
-        Text(text, fontSize = 18.sp)
+        Text(text, fontSize = 17.sp)
     }
 }
 
@@ -146,11 +146,11 @@ fun TohaVpnBlock() {
 @Composable
 fun RowScope.SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
     if (selected) {
-        Button(onClick = onClick, modifier = Modifier.weight(1f).height(52.dp)) {
+        Button(onClick = onClick, modifier = Modifier.weight(1f).height(48.dp)) {
             Text(text, fontSize = 17.sp)
         }
     } else {
-        OutlinedButton(onClick = onClick, modifier = Modifier.weight(1f).height(52.dp)) {
+        OutlinedButton(onClick = onClick, modifier = Modifier.weight(1f).height(48.dp)) {
             Text(text, fontSize = 17.sp)
         }
     }

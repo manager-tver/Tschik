@@ -2,5 +2,7 @@
 <resources>
     <style name="Theme.Tschetnik" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
+        <!-- Цвет шапки главного экрана, чтобы статус-бар не контрастировал -->
+        <item name="android:statusBarColor">#1B2140</item>
     </style>
 </resources>

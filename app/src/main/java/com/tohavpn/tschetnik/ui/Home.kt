@@ -3,6 +3,7 @@ package com.tohavpn.tschetnik.ui
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -131,6 +132,7 @@ private fun ServiceCard(
 ) {
     val recorded = Logic.isRecorded(service, now)
     val paid = Logic.isPaid(service, now)
+    val handed = Logic.isHanded(service, now)
     val usage = Logic.usage(service)
     val latest = Logic.latest(service)
 
@@ -185,27 +187,31 @@ private fun ServiceCard(
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
                 if (service.hasMeter) {
                     StatusChip(if (recorded) "записано" else "не записано", recorded)
+                    StatusChip(if (handed) "передано" else "не передано", handed)
                 }
                 StatusChip(if (paid) "оплачено" else "не оплачено", paid)
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = onOpen,
-                    modifier = Modifier.weight(1f).height(56.dp)
+                    modifier = Modifier.weight(1f).height(48.dp)
                 ) {
                     Text(
                         if (service.hasMeter) "Показания" else "Открыть",
-                        fontSize = 17.sp
+                        fontSize = 16.sp
                     )
                 }
                 Button(
                     onClick = onTogglePaid,
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (paid) Color(0xFF43A047)
                         else MaterialTheme.colorScheme.primary
@@ -213,7 +219,7 @@ private fun ServiceCard(
                 ) {
                     Text(
                         if (paid) "Оплачено ✓" else "Оплатил",
-                        fontSize = 17.sp
+                        fontSize = 16.sp
                     )
                 }
             }

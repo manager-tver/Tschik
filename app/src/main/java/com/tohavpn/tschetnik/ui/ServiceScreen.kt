@@ -16,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +43,7 @@ import java.util.Calendar
 
 /**
  * Экран услуги: ввод показаний (с предупреждением, если меньше прошлого),
- * история, «передал», «оплатил», переход в настройки.
+ * история с возможностью исправить или удалить запись, «передал», «оплатил».
  */
 @Composable
 fun ServiceScreen(
@@ -73,6 +73,16 @@ fun ServiceScreen(
     var savedFlash by remember(serviceId) { mutableStateOf(false) }
     var confirmLower by remember(serviceId) { mutableStateOf<Pair<Int, Int>?>(null) }
     var showPicker by remember(serviceId) { mutableStateOf(false) }
+
+    // Исправление и удаление записи из истории
+    var editing by remember(serviceId) { mutableStateOf<Reading?>(null) }
+    var editV1 by remember(serviceId) { mutableStateOf("") }
+    var editV2 by remember(serviceId) { mutableStateOf("") }
+    var editDate by remember(serviceId) { mutableStateOf(0L) }
+    var editError by remember(serviceId) { mutableStateOf<String?>(null) }
+    var editWarn by remember(serviceId) { mutableStateOf(false) }
+    var showEditPicker by remember(serviceId) { mutableStateOf(false) }
+    var deleting by remember(serviceId) { mutableStateOf<Reading?>(null) }
 
     fun saveReading(v1: Int, v2: Int) {
         val newReading = Reading(dateMs, v1, v2)
@@ -110,6 +120,62 @@ fun ServiceScreen(
         }
         errorText = null
         saveReading(v1, v2)
+    }
+
+    fun startEdit(target: Reading) {
+        editing = target
+        editV1 = target.v1.toString()
+        editV2 = target.v2.toString()
+        editDate = target.date
+        editError = null
+        editWarn = false
+    }
+
+    fun saveEdit(target: Reading) {
+        val v1 = editV1.trim().toIntOrNull()
+        if (v1 == null) {
+            editError = "Введите показание числом"
+            return
+        }
+        var v2 = 0
+        if (service.counters > 1) {
+            val parsed = editV2.trim().toIntOrNull()
+            if (parsed == null) {
+                editError = "Введите оба показания числом"
+                return
+            }
+            v2 = parsed
+        }
+        if (!editWarn) {
+            val asc = service.readings.sortedBy { it.date }
+            val idx = asc.indexOfFirst { it === target }
+            val prev = if (idx > 0) asc[idx - 1] else null
+            if (prev != null && (v1 < prev.v1 || (service.counters > 1 && v2 < prev.v2))) {
+                editWarn = true
+                editError = null
+                return
+            }
+        }
+        val updated = Reading(editDate, v1, v2)
+        Actions.mutate(context) { list ->
+            list.map { s ->
+                if (s.id == serviceId) {
+                    s.copy(readings = s.readings.map { r -> if (r === target) updated else r })
+                } else s
+            }
+        }
+        editing = null
+    }
+
+    fun deleteReading(target: Reading) {
+        Actions.mutate(context) { list ->
+            list.map { s ->
+                if (s.id == serviceId) {
+                    s.copy(readings = s.readings.filterNot { r -> r === target })
+                } else s
+            }
+        }
+        deleting = null
     }
 
     val pendingLower = confirmLower
@@ -152,12 +218,138 @@ fun ServiceScreen(
                     confirmLower = null
                     saveReading(pendingLower.first, pendingLower.second)
                 }) {
-                    Text("Сохранить всё равно", fontSize = 17.sp)
+                    Text("Сохранить всё равно", fontSize = 16.sp)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmLower = null }) {
-                    Text("Отмена", fontSize = 17.sp)
+                    Text("Отмена", fontSize = 16.sp)
+                }
+            }
+        )
+    }
+
+    // Диалог исправления показания из истории
+    val editingNow = editing
+    if (editingNow != null) {
+        if (showEditPicker) {
+            LaunchedEffect(showEditPicker) {
+                val base = Calendar.getInstance()
+                base.timeInMillis = editDate
+                val picker = DatePickerDialog(
+                    context,
+                    { _, y, m, d ->
+                        val picked = Calendar.getInstance()
+                        picked.clear()
+                        picked.set(y, m, d, 12, 0, 0)
+                        editDate = picked.timeInMillis
+                        showEditPicker = false
+                    },
+                    base.get(Calendar.YEAR),
+                    base.get(Calendar.MONTH),
+                    base.get(Calendar.DAY_OF_MONTH)
+                )
+                picker.setOnDismissListener { showEditPicker = false }
+                picker.show()
+            }
+        }
+
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Изменить показание") },
+            text = {
+                Column(Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { showEditPicker = true }) {
+                        Text("Дата: ${fmtDate(editDate)}", fontSize = 16.sp)
+                    }
+                    OutlinedTextField(
+                        value = editV1,
+                        onValueChange = {
+                            editV1 = it
+                            editError = null
+                            editWarn = false
+                        },
+                        label = {
+                            Text(
+                                if (service.counters > 1) "День" else "Показание",
+                                fontSize = 16.sp
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Medium),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (service.counters > 1) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = editV2,
+                            onValueChange = {
+                                editV2 = it
+                                editError = null
+                                editWarn = false
+                            },
+                            label = { Text("Ночь", fontSize = 16.sp) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            textStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Medium),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    editError?.let { msg ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(msg, fontSize = 15.sp, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (editWarn) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Новое показание меньше предыдущего. " +
+                                "Если цифры верны — сохраните всё равно.",
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { saveEdit(editingNow) }) {
+                    Text(
+                        if (editWarn) "Сохранить всё равно" else "Сохранить",
+                        fontSize = 16.sp
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = null }) {
+                    Text("Отмена", fontSize = 16.sp)
+                }
+            }
+        )
+    }
+
+    // Подтверждение удаления показания из истории
+    val deletingNow = deleting
+    if (deletingNow != null) {
+        val numbers =
+            if (service.counters > 1) "День ${deletingNow.v1} · Ночь ${deletingNow.v2}"
+            else "${deletingNow.v1}"
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Удалить показание?") },
+            text = {
+                Text(
+                    "Запись «$numbers» от ${fmtDate(deletingNow.date)} будет удалена. " +
+                        "Расход пересчитается."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { deleteReading(deletingNow) }) {
+                    Text("Удалить", fontSize = 16.sp, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = null }) {
+                    Text("Отмена", fontSize = 16.sp)
                 }
             }
         )
@@ -277,7 +469,7 @@ fun ServiceScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(22.dp))
             Text("Отметки", fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
 
@@ -297,8 +489,13 @@ fun ServiceScreen(
             }
 
             if (service.hasMeter) {
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(22.dp))
                 Text("История", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Неверную запись можно исправить или удалить.",
+                    fontSize = 16.sp,
+                    color = MutedText
+                )
                 Spacer(Modifier.height(8.dp))
 
                 val sorted = Logic.sortedDesc(service)
@@ -308,13 +505,19 @@ fun ServiceScreen(
                     for ((index, reading) in sorted.withIndex()) {
                         val ascIndex = sorted.size - 1 - index
                         val prev = if (ascIndex > 0) sorted[ascIndex - 1] else null
-                        HistoryRow(service, reading, prev)
-                        Spacer(Modifier.height(10.dp))
+                        HistoryRow(
+                            service = service,
+                            reading = reading,
+                            prev = prev,
+                            onEdit = { startEdit(it) },
+                            onDelete = { deleting = it }
+                        )
+                        Spacer(Modifier.height(14.dp))
                     }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(22.dp))
             BigOutlinedButton("Настройки услуги", onClick = onOpenSettings)
             Spacer(Modifier.height(28.dp))
         }
@@ -330,18 +533,24 @@ private fun MarkButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(56.dp),
+        modifier = modifier.height(48.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (active) Color(0xFF43A047)
             else MaterialTheme.colorScheme.primary
         )
     ) {
-        Text(text, fontSize = 17.sp)
+        Text(text, fontSize = 16.sp)
     }
 }
 
 @Composable
-private fun HistoryRow(service: Service, reading: Reading, prev: Reading?) {
+private fun HistoryRow(
+    service: Service,
+    reading: Reading,
+    prev: Reading?,
+    onEdit: (Reading) -> Unit,
+    onDelete: (Reading) -> Unit
+) {
     val d1 = if (prev != null) reading.v1 - prev.v1 else null
     val d2 = if (prev != null && service.counters > 1) reading.v2 - prev.v2 else null
     val valid = d1 == null || (d1 >= 0 && (d2 == null || d2 >= 0))
@@ -367,6 +576,25 @@ private fun HistoryRow(service: Service, reading: Reading, prev: Reading?) {
             }
         } else {
             Text("первое показание", fontSize = 17.sp, color = MutedText)
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { onEdit(reading) },
+                modifier = Modifier.height(44.dp)
+            ) {
+                Text("Изменить", fontSize = 15.sp)
+            }
+            OutlinedButton(
+                onClick = { onDelete(reading) },
+                modifier = Modifier.height(44.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
+            ) {
+                Text("Удалить", fontSize = 15.sp)
+            }
         }
     }
 }
