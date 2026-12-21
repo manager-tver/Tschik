@@ -436,6 +436,14 @@ fun ServiceScreen(
                         textStyle = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Medium),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Два поля — только для двухтарифного счётчика (день/ночь, Т1/Т2). " +
+                            "Если у вас обычный счётчик, выберите «1 счётчик» в настройках " +
+                            "этой услуги — останется одно поле.",
+                        fontSize = 16.sp,
+                        color = MutedText
+                    )
                 }
 
                 Spacer(Modifier.height(12.dp))

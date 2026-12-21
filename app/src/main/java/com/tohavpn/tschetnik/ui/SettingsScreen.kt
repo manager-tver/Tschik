@@ -186,6 +186,14 @@ fun SettingsScreen(
                     SelectChip("1 счётчик", counters == 1) { counters = 1 }
                     SelectChip("2 — день/ночь", counters == 2) { counters = 2 }
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Обычный счётчик — одно поле для показаний. «2 — день/ночь» — только для " +
+                        "двухтарифного счётчика (на табло два числа, часто Т1 и Т2). " +
+                        "Если деления на день и ночь нет — оставьте один.",
+                    fontSize = 16.sp,
+                    color = MutedText
+                )
 
                 Spacer(Modifier.height(18.dp))
                 DayStepper(

@@ -41,9 +41,11 @@ object Defaults {
             hasMeter = true, counters = 1, readingDay = 25,
             payFrom = 12, payTo = 15
         ),
+        // Обычный (одноставочный) счётчик по умолчанию. Двухтарифный — «2 — день/ночь»
+        // выбирается в настройках услуги.
         service(
             id = "light", name = "Свет",
-            hasMeter = true, counters = 2, readingDay = 20,
+            hasMeter = true, counters = 1, readingDay = 20,
             payFrom = 12, payTo = 15
         ),
         service(
