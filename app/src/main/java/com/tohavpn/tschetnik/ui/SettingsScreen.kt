@@ -228,7 +228,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
             BigButton("Сохранить") { save() }
             Spacer(Modifier.height(10.dp))
-            BigOutlinedButton("Отмена", onCancel)
+            BigOutlinedButton("Отмена", onClick = onCancel)
 
             if (serviceId != null) {
                 Spacer(Modifier.height(28.dp))

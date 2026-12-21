@@ -113,7 +113,7 @@ fun HomeScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
         ) {
-            BigOutlinedButton("О приложении", onOpenAbout)
+            BigOutlinedButton("О приложении", onClick = onOpenAbout)
             Spacer(Modifier.height(10.dp))
             BigButton("Добавить услугу") { onOpenSettings(null) }
         }

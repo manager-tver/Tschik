@@ -315,7 +315,7 @@ fun ServiceScreen(
             }
 
             Spacer(Modifier.height(24.dp))
-            BigOutlinedButton("Настройки услуги", onOpenSettings)
+            BigOutlinedButton("Настройки услуги", onClick = onOpenSettings)
             Spacer(Modifier.height(28.dp))
         }
     }

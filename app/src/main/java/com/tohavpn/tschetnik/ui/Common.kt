@@ -46,9 +46,9 @@ private val GrayText = Color(0xFF6B7280)
 @Composable
 fun BigButton(
     text: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onClick: () -> Unit
 ) {
     Button(
         onClick = onClick,
@@ -63,9 +63,9 @@ fun BigButton(
 @Composable
 fun BigOutlinedButton(
     text: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onClick: () -> Unit
 ) {
     OutlinedButton(
         onClick = onClick,
